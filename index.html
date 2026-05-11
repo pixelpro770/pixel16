@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel AI Restore</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f7f6; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block; width: 100%; max-width: 400px; }
+        button { background: #0070f3; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; margin: 10px 5px; font-weight: bold; }
+        button:disabled { background: #ccc; }
+        img { width: 100%; border-radius: 10px; margin-top: 15px; display: none; border: 1px solid #ddd; }
+        #status { color: #0070f3; font-weight: bold; display: none; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Pixel AI Restore</h1>
+        <input type="file" id="fileIn" accept="image/*" style="display:none">
+        <button onclick="document.getElementById('fileIn').click()">📁 Select Files</button>
+        <button id="resBtn">✨ Restore Photo</button>
+        <div id="status">Magic in progress... ⏳</div>
+        <img id="inImg">
+        <img id="outImg">
+    </div>
+
+    <script>
+        const fileIn = document.getElementById('fileIn');
+        const inImg = document.getElementById('inImg');
+        const outImg = document.getElementById('outImg');
+        const resBtn = document.getElementById('resBtn');
+        const status = document.getElementById('status');
+
+        fileIn.onchange = (e) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => { 
+                inImg.src = ev.target.result; 
+                inImg.style.display = "block"; 
+                outImg.style.display = "none"; 
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        };
+
+        resBtn.onclick = async () => {
+            if(!inImg.src) return alert("Pehle photo select karo!");
+            status.style.display = "block";
+            resBtn.disabled = true;
+            try {
+                // Absolute path use kar rahe hain connection error se bachne ke liye
+                const response = await fetch("/api/restore", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ image: inImg.src })
+                });
+
+                if (!response.ok) throw new Error("Server ne mana kar diya");
+
+                const data = await response.json();
+                if(data.image_url || data.output_url) {
+                    outImg.src = data.image_url || data.output_url;
+                    outImg.style.display = "block";
+                } else { 
+                    alert("API Error! Vercel mein FAL_KEY check karo."); 
+                }
+            } catch (e) { 
+                alert("Connection Error! Ek baar page refresh karke try karo."); 
+            } finally { 
+                status.style.display = "none"; 
+                resBtn.disabled = false; 
+            }
+        };
+    </script>
+</body>
+</html>
+
